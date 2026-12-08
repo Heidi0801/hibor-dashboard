@@ -1,0 +1,62 @@
+{
+  "snapshot": "2026-12-08",
+  "rows": [
+    {
+      "item": "当前联邦基金目标区间",
+      "value": "3.75%–4.00%",
+      "tag": "flat",
+      "tagText": "按兵不动",
+      "desc": "上限 4.00%",
+      "sources": [{"label": "FRED DFEDTARU", "url": "https://fred.stlouisfed.org/series/DFEDTARU"}],
+      "date": "12-08"
+    },
+    {
+      "item": "下次 FOMC（2026-12-09）",
+      "value": "加息 25bp 概率 92.9%",
+      "tag": "up",
+      "tagText": "加息",
+      "desc": "加息 50bp 概率 7.1%",
+      "sources": [
+        {"label": "CME FedWatch", "url": "https://www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html"},
+        {"label": "数据页", "url": "https://www.cmelitegroup.com/zh-tw/knowledge-hub/fed-rate-cut-odds"}
+      ],
+      "date": "12-03"
+    },
+    {
+      "item": "2027 年底 · 花旗",
+      "value": "3.50%–3.75%",
+      "tag": "down",
+      "tagText": "降息 3 码",
+      "desc": "6/9/11 月各降 25bp",
+      "sources": [{"label": "腾讯财经（路透）", "url": "https://news.qq.com/rain/a/20261208A0507A00"}],
+      "date": "12-08"
+    },
+    {
+      "item": "2027 年底 · 高盛 / 富国",
+      "value": "4.00%–4.25%",
+      "tag": "flat",
+      "tagText": "先升后降 / 持平",
+      "desc": "",
+      "sources": [{"label": "腾讯财经", "url": "https://news.qq.com/rain/a/20261208A0507A00"}],
+      "date": "12-08"
+    },
+    {
+      "item": "2027 年底 · 摩根大通 / 美银",
+      "value": "4.50%–4.75%",
+      "tag": "up",
+      "tagText": "加息 3 码",
+      "desc": "12 月/1 月/3 月各 25bp",
+      "sources": [{"label": "腾讯财经（路透）", "url": "https://news.qq.com/rain/a/20261208A0507A00"}],
+      "date": "12-08"
+    },
+    {
+      "item": "2027 年 3 月加息概率",
+      "value": "降至 40% 以下",
+      "tag": "down",
+      "tagText": "预期降温",
+      "desc": "11 月非农意外减少 6,000 人后",
+      "sources": [{"label": "新浪财经", "url": "https://finance.sina.com.cn/stock/hkstock/hkstocknews/2026-12-07/doc-inkchcyy6745939.shtml"}],
+      "date": "12-07"
+    }
+  ]
+}
