@@ -13,13 +13,14 @@ expect = json.loads((BASE / "expectations.json").read_text(encoding="utf-8"))
 data = pkg["data"]
 dates = [r["date"] for r in data]
 vals = [r["hibor"] for r in data]
+one_m = [r["hibor_1m"] for r in data]
 primes = [r["prime"] for r in data]
 prime_dates = [r["prime_date"] for r in data]
 spreads = [r["spread_bp"] for r in data]
 us_ff = [r["us_ff"] for r in data]
 
 payload = json.dumps({
-    "dates": dates, "vals": vals,
+    "dates": dates, "vals": vals, "oneM": one_m,
     "primes": primes, "primeDates": prime_dates,
     "spreads": spreads, "usVals": us_ff,
     "source": pkg["source"], "fetched": pkg["fetched_at"],
@@ -51,7 +52,7 @@ html = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>隔夜 HIBOR、最优惠利率 P 与美国利率（2006 年以来）</title>
 <style>
-:root{--bg:#f6f8fb;--card:#fff;--ink:#0f172a;--sub:#64748b;--line:#e2e8f0;--blue:#2563eb;--orange:#f59e0b;--purple:#7c3aed}
+:root{--bg:#f6f8fb;--card:#fff;--ink:#0f172a;--sub:#64748b;--line:#e2e8f0;--blue:#2563eb;--orange:#f59e0b;--purple:#7c3aed;--cyan:#0891b2}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;padding:20px}
 .wrap{max-width:1240px;margin:auto}
@@ -125,6 +126,7 @@ const avg = vals.reduce((a,b)=>a+b,0)/vals.length;
 const lastI = vals.length - 1;
 const cards = [
   ['最新隔夜 HIBOR', fmt(vals[lastI]), D.dates[lastI]],
+  ['最新 1 个月 HIBOR', fmt(D.oneM[lastI]), D.dates[lastI]],
   ['最新最优惠利率 P', fmt(D.primes[lastI]), '生效 ' + D.primeDates[lastI]],
   ['美国联邦基金利率', fmt(D.usVals[lastI]), D.dates[lastI] + '（实际值）'],
   ['全区间最高', fmt(maxV), D.dates[maxI]],
@@ -134,7 +136,7 @@ const cards = [
 document.getElementById('cards').innerHTML = cards.map(c =>
   '<div class="card"><div class="k">'+c[0]+'</div><div class="v">'+c[1]+'</div><div class="s">'+c[2]+'</div></div>').join('');
 document.getElementById('foot').innerHTML =
-  '隔夜 HIBOR：HKMA API（hibor.fixing / ir_overnight），HKAB 定盘价，营业日 11:15 公布。<br>' +
+  '隔夜 / 1 个月 HIBOR：HKMA API（hibor.fixing / ir_overnight、ir_1m），HKAB 定盘价，营业日 11:15 公布。<br>' +
   '最优惠利率 P：HKMA API（hkd-ir-effdates / best_lending_rate），汇丰报价，按生效日阶梯跳变。<br>' +
   '美国利率：FRED DFF（联邦基金有效利率），实际值。<br>' +
   '利差 =（P − HIBOR）×100 bp；负值标红。';
@@ -143,7 +145,7 @@ const chart = echarts.init(document.getElementById('chart'), null, {renderer:'ca
 const opt = {
   animation:false,
   grid:{left:52,right:22,top:52,bottom:86},
-  legend:{data:['隔夜 HIBOR','最优惠利率 P','美国联邦基金利率'],top:6,textStyle:{fontSize:12}},
+  legend:{data:['隔夜 HIBOR','1 个月 HIBOR','最优惠利率 P','美国联邦基金利率'],top:6,textStyle:{fontSize:12}},
   tooltip:{
     trigger:'axis', confine:true,
     axisPointer:{type:'cross',lineStyle:{color:'#94a3b8',type:'dashed'}},
@@ -153,6 +155,7 @@ const opt = {
       let h = '<div style="font-size:12px;line-height:1.9;min-width:210px">';
       h += '<b>'+D.dates[i]+'</b><br>';
       h += '<span style="color:#64748b">隔夜 HIBOR</span> <b style="color:#2563eb">'+fmt(D.vals[i])+'</b><br>';
+      h += '<span style="color:#64748b">1 个月 HIBOR</span> <b style="color:#0891b2">'+fmt(D.oneM[i])+'</b><br>';
       h += '<span style="color:#64748b">最优惠利率 P</span> <b style="color:#f59e0b">'+fmt(D.primes[i])+'</b><br>';
       h += '<span style="color:#64748b">P 生效日</span> '+D.primeDates[i]+'<br>';
       h += '<span style="color:#64748b">美国联邦基金利率</span> <b style="color:#7c3aed">'+fmt(D.usVals[i])+'</b><br>';
@@ -174,12 +177,15 @@ const opt = {
     {name:'隔夜 HIBOR',type:'line',data:D.vals,showSymbol:false,sampling:'lttb',
      lineStyle:{width:1.5,color:'#2563eb'},itemStyle:{color:'#2563eb'},
      emphasis:{focus:'series'},z:4},
+    {name:'1 个月 HIBOR',type:'line',data:D.oneM,showSymbol:false,sampling:'lttb',
+     lineStyle:{width:1.2,color:'#0891b2'},itemStyle:{color:'#0891b2'},
+     emphasis:{focus:'series'},z:3},
     {name:'最优惠利率 P',type:'line',data:D.primes,step:'end',showSymbol:false,
      lineStyle:{width:1.8,color:'#f59e0b'},itemStyle:{color:'#f59e0b'},
-     emphasis:{focus:'series'},z:3},
+     emphasis:{focus:'series'},z:2},
     {name:'美国联邦基金利率',type:'line',data:D.usVals,showSymbol:false,sampling:'lttb',
      lineStyle:{width:1.2,color:'#7c3aed',opacity:.85},itemStyle:{color:'#7c3aed'},
-     emphasis:{focus:'series'},z:2}
+     emphasis:{focus:'series'},z:1}
   ]
 };
 chart.setOption(opt);

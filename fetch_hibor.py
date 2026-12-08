@@ -44,8 +44,10 @@ rows = []
 for r in fetch_json(API):
     d = date.fromisoformat(r["end_of_day"])
     v = r.get("ir_overnight")
-    if d >= START and v is not None:
-        rows.append({"date": d.isoformat(), "hibor": round(float(v), 5)})
+    v1m = r.get("ir_1m")
+    if d >= START and v is not None and v1m is not None:
+        rows.append({"date": d.isoformat(), "hibor": round(float(v), 5),
+                     "hibor_1m": round(float(v1m), 5)})
 rows.sort(key=lambda x: x["date"])
 assert rows, "no HIBOR fixing data"
 
@@ -85,7 +87,7 @@ for row in rows:
     assert ff is not None, "no DFF before " + row["date"]
     row["us_ff"] = ff
 
-fields = ["date", "hibor", "hibor_daily", "prime", "prime_date", "spread_bp", "us_ff"]
+fields = ["date", "hibor", "hibor_1m", "hibor_daily", "prime", "prime_date", "spread_bp", "us_ff"]
 with open(BASE / "hibor_overnight_20y.csv", "w", newline="", encoding="utf-8-sig") as f:
     w = csv.DictWriter(f, fieldnames=fields)
     w.writeheader()
@@ -93,7 +95,7 @@ with open(BASE / "hibor_overnight_20y.csv", "w", newline="", encoding="utf-8-sig
 
 with open(BASE / "hibor_overnight_20y.json", "w", encoding="utf-8") as f:
     json.dump({
-        "source": "HKMA HIBOR fixing + daily figure + HSBC prime; FRED DFF",
+        "source": "HKMA HIBOR fixing (overnight + 1-month) + daily figure + HSBC prime; FRED DFF",
         "api": API,
         "daily_api": DAILY_API,
         "prime_api": PRIME_API,
