@@ -51,7 +51,7 @@ html = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>隔夜 HIBOR、最优惠利率 P 与美国利率（2006 年以来）</title>
+<title>隔夜 Hibor、最优惠利率 P 与美国利率（2006 年以来）</title>
 <style>
 :root{--bg:#f6f8fb;--card:#fff;--ink:#0f172a;--sub:#64748b;--line:#e2e8f0;--blue:#2563eb;--orange:#f59e0b;--purple:#7c3aed;--cyan:#0891b2}
 *{box-sizing:border-box}
@@ -86,7 +86,7 @@ a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
 </head>
 <body>
 <div class="wrap">
-<h1>隔夜 HIBOR、最优惠利率 P 与美国利率（2006 年以来）</h1>
+<h1>隔夜 Hibor、最优惠利率 P 与美国利率（2006 年以来）</h1>
 <div class="meta" id="meta"></div>
 <div class="cards" id="cards"></div>
 <div class="panel">
@@ -94,7 +94,7 @@ a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
     <button data-y="1">1年</button><button data-y="3">3年</button>
     <button data-y="5">5年</button><button data-y="10">10年</button>
     <button data-y="0" class="on">全部</button>
-    <span style="margin-left:auto">点击图例开关曲线（当日值默认隐藏）；悬停 / 长按查看数值</span>
+    <span style="margin-left:auto">点击图例开关曲线（两条隔夜线默认隐藏）；悬停 / 长按查看数值</span>
   </div>
   <div id="chart"></div>
 </div>
@@ -126,7 +126,7 @@ const maxI = vals.indexOf(maxV), minI = vals.indexOf(minV);
 const avg = vals.reduce((a,b)=>a+b,0)/vals.length;
 const lastI = vals.length - 1;
 const cards = [
-  ['最新隔夜 HIBOR（定盘）', fmt(vals[lastI]), D.dates[lastI] + ' · 11:15 定盘'],
+  ['最新隔夜 Hibor 定盘', fmt(vals[lastI]), D.dates[lastI] + ' · 11:15 定盘'],
   ['最新 1 个月 HIBOR', fmt(D.oneM[lastI]), D.dates[lastI]],
   ['最新最优惠利率 P', fmt(D.primes[lastI]), '生效 ' + D.primeDates[lastI]],
   ['美国联邦基金利率', fmt(D.usVals[lastI]), D.dates[lastI] + '（实际值）'],
@@ -137,9 +137,9 @@ const cards = [
 document.getElementById('cards').innerHTML = cards.map(c =>
   '<div class="card"><div class="k">'+c[0]+'</div><div class="v">'+c[1]+'</div><div class="s">'+c[2]+'</div></div>').join('');
 document.getElementById('foot').innerHTML =
-  '<b>隔夜 HIBOR 两种口径</b>（点击图例切换）：' +
-  '① 定盘价（默认显示）— HKMA hibor.fixing / ir_overnight，12–20 家银行报价、剔除最高与最低各 3 家后取中间均值，营业日 11:15 定盘，为合约与按揭定价基准；' +
-  '② 当日值（默认隐藏）— HKMA 每日流动资金接口 hibor_overnight，官方仅标 “Overnight HIBOR”、未披露报价机制，当日可见。两者非同一口径，同日可差 0.06–0.32pp，不宜混用。<br>' +
+  '<b>隔夜 Hibor 两种口径</b>（均默认隐藏，点击图例显示）：' +
+  '① 隔夜Hibor定盘 — HKMA hibor.fixing / ir_overnight，12–20 家银行报价、剔除最高与最低各 3 家后取中间均值，营业日 11:15 定盘，为合约与按揭定价基准；' +
+  '② 隔夜Hibor当日值 — HKMA 每日流动资金接口 hibor_overnight，官方仅标 “Overnight HIBOR”、未披露报价机制，当日可见。两者非同一口径，同日可差 0.06–0.32pp，不宜混用。<br>' +
   '1 个月 HIBOR：HKMA hibor.fixing / ir_1m，HKAB 定盘价。<br>' +
   '最优惠利率 P：HKMA hkd-ir-effdates / best_lending_rate，汇丰报价，按生效日阶梯跳变。<br>' +
   '美国利率：FRED DFF（联邦基金有效利率），实际值。<br>' +
@@ -149,8 +149,8 @@ const chart = echarts.init(document.getElementById('chart'), null, {renderer:'ca
 const opt = {
   animation:false,
   grid:{left:52,right:22,top:52,bottom:86},
-  legend:{data:['隔夜 HIBOR','当日值（非定盘）','1 个月 HIBOR','最优惠利率 P','美国联邦基金利率'],top:6,
-    selected:{'当日值（非定盘）':false},textStyle:{fontSize:12}},
+  legend:{data:['隔夜Hibor定盘','隔夜Hibor当日值','1 个月 HIBOR','最优惠利率 P','美国联邦基金利率'],top:6,
+    selected:{'隔夜Hibor定盘':false,'隔夜Hibor当日值':false},textStyle:{fontSize:12}},
   tooltip:{
     trigger:'axis', confine:true,
     axisPointer:{type:'cross',lineStyle:{color:'#94a3b8',type:'dashed'}},
@@ -160,9 +160,10 @@ const opt = {
       let h = '<div style="font-size:12px;line-height:1.9;min-width:210px">';
       h += '<b>'+D.dates[i]+'</b><br>';
       const sel = (chart.getOption().legend[0].selected)||{};
-      h += '<span style="color:#64748b">定盘价（隔夜）</span> <b style="color:#2563eb">'+fmt(D.vals[i])+'</b><br>';
-      if(sel['当日值（非定盘）']!==false)
-        h += '<span style="color:#64748b">当日值（非定盘）</span> <b style="color:#e11d48">'+fmt(D.dailyVals[i])+'</b><br>';
+      if(sel['隔夜Hibor定盘']!==false)
+        h += '<span style="color:#64748b">隔夜Hibor定盘</span> <b style="color:#2563eb">'+fmt(D.vals[i])+'</b><br>';
+      if(sel['隔夜Hibor当日值']!==false)
+        h += '<span style="color:#64748b">隔夜Hibor当日值</span> <b style="color:#e11d48">'+fmt(D.dailyVals[i])+'</b><br>';
       h += '<span style="color:#64748b">1 个月 HIBOR</span> <b style="color:#0891b2">'+fmt(D.oneM[i])+'</b><br>';
       h += '<span style="color:#64748b">最优惠利率 P</span> <b style="color:#f59e0b">'+fmt(D.primes[i])+'</b><br>';
       h += '<span style="color:#64748b">P 生效日</span> '+D.primeDates[i]+'<br>';
@@ -182,10 +183,10 @@ const opt = {
      dataBackground:{lineStyle:{color:'#93c5fd'},areaStyle:{color:'#dbeafe'}}}
   ],
   series:[
-    {name:'隔夜 HIBOR',type:'line',data:D.vals,showSymbol:false,sampling:'lttb',
+    {name:'隔夜Hibor定盘',type:'line',data:D.vals,showSymbol:false,sampling:'lttb',
      lineStyle:{width:1.5,color:'#2563eb'},itemStyle:{color:'#2563eb'},
      emphasis:{focus:'series'},z:4},
-    {name:'当日值（非定盘）',type:'line',data:D.dailyVals,showSymbol:false,sampling:'lttb',
+    {name:'隔夜Hibor当日值',type:'line',data:D.dailyVals,showSymbol:false,sampling:'lttb',
      lineStyle:{width:1.1,color:'#e11d48',type:'dashed',opacity:.85},itemStyle:{color:'#e11d48'},
      emphasis:{focus:'series'},z:5},
     {name:'1 个月 HIBOR',type:'line',data:D.oneM,showSymbol:false,sampling:'lttb',
