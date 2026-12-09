@@ -1,9 +1,10 @@
 name: Update HIBOR dashboard
 
-# UTC 23:23 = 香港时间次日 07:23（避开整点，降低排队延迟）
+# 香港时间 07:23（本地时区写法，避开整点，降低排队延迟）
 on:
   schedule:
-    - cron: '23 23 * * *'
+    - cron: '23 7 * * *'
+      timezone: 'Asia/Hong_Kong'
   workflow_dispatch:
 
 permissions:
