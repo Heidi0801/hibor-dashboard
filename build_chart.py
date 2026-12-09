@@ -105,7 +105,7 @@ a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
     <tr><th>项目</th><th>数值</th><th>方向 / 说明</th><th>来源与时点</th></tr>
     __EXP_ROWS__
   </table>
-  <div class="note">市场隐含概率来自 CME FedWatch（官方 API 需付费授权，此处采用公开报道的时点数据）；机构预测为各投行公开基准路径，非市场一致预期。更新时编辑 expectations.json 并重跑脚本。</div>
+  <div class="note">市场隐含概率来自 CME FedWatch（官方 API 需付费授权，此处采用公开报道的时点数据）；机构预测为各投行公开基准路径，非市场一致预期。</div>
 </div>
 <div class="foot" id="foot"></div>
 </div>
