@@ -6,7 +6,11 @@
 import bisect
 import csv
 import json
+import io
+import time
 import urllib.request
+import xml.etree.ElementTree as ET
+import zipfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -78,10 +82,69 @@ for row in rows:
     row["spread_bp"] = round((prime - row["hibor"]) * 100, 2)
 
 # 4. 美国联邦基金有效利率（FRED DFF）
-with urllib.request.urlopen(FRED_DFF, timeout=180) as resp:
-    dff_lines = resp.read().decode("utf-8-sig").splitlines()
-dff_records = [(r[0], float(r[1])) for r in csv.reader(dff_lines[1:])
-               if len(r) >= 2 and r[1] not in ("", ".")]
+# FRED 的 csv 接口会拦截自动抓取（403，带浏览器标识反而超时），
+# 先重试 csv，仍失败则改抓同一数据的 xlsx 接口（标准库解析，无新依赖）。
+FRED_XLS = "https://fred.stlouisfed.org/graph/fredgraph.xls?id=DFF&cosd=2000-01-01"
+HEADERS = {"Accept": "text/csv,application/octet-stream,*/*"}
+
+
+def fetch_bytes(url, timeout=60):
+    req = urllib.request.Request(url, headers=HEADERS)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read()
+
+
+def parse_dff_xlsx(data):
+    # xlsx 是 zip 包；共享字符串在 xl/sharedStrings.xml，
+    # 工作表在 xl/worksheets/sheet1.xml，日期为 Excel 序列号。
+    ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+    z = zipfile.ZipFile(io.BytesIO(data))
+    shared = []
+    if "xl/sharedStrings.xml" in z.namelist():
+        root = ET.fromstring(z.read("xl/sharedStrings.xml"))
+        for si in root.findall("m:si", ns):
+            shared.append("".join(t.text or "" for t in si.iter(
+                "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}t")))
+    records = []
+    # sheet1 是说明页，数据在 sheet2；逐个工作表解析，说明页解析不出数据行。
+    sheets = [n for n in z.namelist()
+              if n.startswith("xl/worksheets/sheet") and n.endswith(".xml")]
+    for sheet_name in sorted(sheets):
+     sheet = ET.fromstring(z.read(sheet_name))
+     for row in sheet.iter(
+             "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}row"):
+         cells = []
+         for c in row.findall("m:c", ns):
+             v = c.find("m:v", ns)
+             if v is None:
+                 cells.append("")
+             elif c.get("t") == "s":
+                 cells.append(shared[int(v.text)])
+             else:
+                 cells.append(v.text)
+         if len(cells) >= 2:
+             try:
+                 d = date(1899, 12, 30) + timedelta(days=int(float(cells[0])))
+                 records.append((d.isoformat(), float(cells[1])))
+             except (ValueError, OverflowError):
+                 continue  # 表头等非数据行
+    return records
+
+
+dff_records = None
+for attempt in range(2):
+    try:
+        dff_lines = fetch_bytes(FRED_DFF, timeout=15).decode("utf-8-sig").splitlines()
+        dff_records = [(r[0], float(r[1])) for r in csv.reader(dff_lines[1:])
+                       if len(r) >= 2 and r[1] not in ("", ".")]
+        break
+    except Exception as e:
+        print(f"FRED csv attempt {attempt + 1} failed: {e}")
+        time.sleep(5 * (attempt + 1))
+if not dff_records:
+    print("falling back to FRED xlsx")
+    dff_records = parse_dff_xlsx(fetch_bytes(FRED_XLS, timeout=180))
+assert dff_records, "no DFF data from FRED csv or xlsx"
 for row in rows:
     ff = forward_fill(dff_records, 0, 1, row["date"])
     assert ff is not None, "no DFF before " + row["date"]
